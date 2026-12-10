@@ -1,21 +1,58 @@
-name: Build & deploy dashboard
+name: Extract zip & deploy dashboard
 on:
   push:
     branches: [main]
-    paths: ["data/**", "site/**", "scripts/**", ".github/workflows/**"]
+    paths: ["data/*.zip", "index.html", ".github/workflows/deploy.yml"]
   workflow_dispatch:
-permissions: { contents: read, pages: write, id-token: write }
-concurrency: { group: pages, cancel-in-progress: true }
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
-    environment: { name: github-pages, url: "${{ steps.d.outputs.page_url }}" }
     steps:
       - uses: actions/checkout@v4
-      - run: python3 scripts/build.py
-        env: { ZIP_PASSWORD: "${{ secrets.ZIP_PASSWORD }}" }
-      - uses: actions/configure-pages@v5
+      - name: Extract new zips into data/YYYY-MM-DD/
+        env:
+          ZIP_PASSWORD: ${{ secrets.ZIP_PASSWORD }}
+        run: |
+          python3 - <<'PY'
+          import glob, os, re, zipfile
+          for z in sorted(glob.glob("data/*.zip")):
+              m = re.search(r"(\d{4})(\d{2})(\d{2})", os.path.basename(z))
+              if not m: print("skip (no date):", z); continue
+              out = f"data/{m[1]}-{m[2]}-{m[3]}"
+              if os.path.isdir(out): continue
+              with zipfile.ZipFile(z) as f:
+                  f.extractall(out, pwd=os.environ["ZIP_PASSWORD"].encode())
+              print("extracted", z, "->", out)
+          PY
+      - name: Commit extracted files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data
+          git diff --cached --quiet || (git commit -m "Auto-extract daily data" && git push)
+      - name: Assemble site
+        run: |
+          mkdir _site
+          cp index.html _site/
+          cp -r data _site/data
+          rm -f _site/data/*.zip
+          ls -R _site | head -20
       - uses: actions/upload-pages-artifact@v3
-        with: { path: site }
+        with:
+          path: _site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.d.outputs.page_url }}
+    steps:
       - id: d
         uses: actions/deploy-pages@v4

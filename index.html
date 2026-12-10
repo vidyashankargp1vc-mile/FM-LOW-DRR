@@ -60,7 +60,30 @@ setTh(th);$('tg').onclick=()=>setTh(th=='dark'?'light':'dark');
 const show=v=>{document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id==v));document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v==v));scrollTo(0,0)};
 $('nav').onclick=e=>e.target.dataset.v&&show(e.target.dataset.v);
 const count=(el,to)=>{const t0=performance.now();(function s(t){const p=Math.min(1,(t-t0)/900);el.textContent=F(Math.round(to*(1-Math.pow(1-p,3))));if(p<1)requestAnimationFrame(s)})(t0)};
-fetch('data.json?'+Date.now()).then(r=>r.json()).then(D=>{
+
+const csv=t=>{const R=[];let r=[],f='',q=false;for(let i=0;i<t.length;i++){const c=t[i];
+if(q){if(c=='"'){if(t[i+1]=='"'){f+='"';i++}else q=false}else f+=c}
+else if(c=='"')q=true;else if(c==','){r.push(f);f=''}else if(c=='\n'){r.push(f);R.push(r);r=[];f=''}else if(c!='\r')f+=c}
+if(f||r.length){r.push(f);R.push(r)}return R};
+async function load(){
+ const base=location.pathname.replace(/[^/]*$/,'')+'data/';let name=null,txt;
+ for(let i=0;i<60&&!name;i++){const d=new Date();d.setDate(d.getDate()-i);const n=d.toLocaleDateString('en-CA')+'.csv';
+  const r=await fetch(base+n);if(r.ok){name=n;txt=await r.text()}}
+ if(!name)throw new Error('No data/YYYY-MM-DD.csv found in last 60 days');
+ const R=csv(txt),h=R.shift(),X=Object.fromEntries(h.map((c,i)=>[c,i])),rows=R.filter(r=>r.length>1),g=(r,c)=>r[X[c]]||'';
+ const loc=new Map(),hubs={},cnt={mp_status:{},remark:{},seller_state:{},city:{},seller_live_flag:{}};
+ for(const r of rows){const k=g(r,'fulfill_item_unit_region');let d=loc.get(k);
+  if(!d){d={seller:g(r,'seller_id'),name:g(r,'display_name'),dist:g(r,'seller_to_hub_distance_km'),orders:0,drr:+g(r,'Sales_DRR')||0,hub:g(r,'_resolved_hub')||'Unknown',state:g(r,'seller_state'),city:g(r,'city'),mp:{}};loc.set(k,d)}
+  d.orders++;const m=g(r,'mp_status');d.mp[m]=(d.mp[m]||0)+1;
+  for(const [key,col] of [['mp_status','mp_status'],['remark','remark'],['seller_state','seller_state'],['city','city'],['seller_live_flag','seller_live_flag']]){const v=g(r,col)||'NA';cnt[key][v]=(cnt[key][v]||0)+1}}
+ for(const d of loc.values()){const h=hubs[d.hub]??=[0,0];h[0]++;h[1]+=d.orders}
+ const top=o=>Object.entries(o).sort((a,b)=>b[1]-a[1]).slice(0,12);
+ return{date:name.slice(0,-4),orders:rows.length,locations:loc.size,sellers:new Set([...loc.values()].map(d=>d.seller)).size,
+  hubs:Object.entries(hubs).map(([k,v])=>[k,...v]).sort((a,b)=>b[1]-a[1]),
+  cols:['loc','seller','name','dist','orders','sales_drr','hub','state','city','mp_status'],
+  table:[...loc].map(([k,d])=>[k,d.seller,d.name,d.dist,d.orders,d.drr,d.hub,d.state,d.city,Object.entries(d.mp).sort((a,b)=>b[1]-a[1])[0][0]]),
+  breakdowns:Object.fromEntries(Object.entries(cnt).map(([k,v])=>[k,top(v)]))}}
+load().then(D=>{
 $('meta').textContent='Dispatch date: '+D.date;
 $('kpi').innerHTML=[['Orders',D.orders],['Locations',D.locations],['Sellers',D.sellers],['Hubs',D.hubs.length]].map(([a,b])=>`<div class="card kpi"><div class="mu">${a}</div><div class="big" data-n="${b}">0</div></div>`).join('');
 document.querySelectorAll('[data-n]').forEach(e=>count(e,+e.dataset.n));
@@ -113,5 +136,5 @@ $('q').oninput=()=>{pg=0;run()};$('rs').onclick=()=>go();
 $('pv').onclick=()=>{pg=Math.max(0,pg-1);run()};$('nx').onclick=()=>{pg++;run()};
 $('csv').onclick=()=>{const t=[D.cols,...rows].map(r=>r.map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(',')).join('\n');
 const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/csv'}));a.download='low_drr_filtered.csv';a.click()};
-run()});
+run()}).catch(e=>{document.querySelector('main').innerHTML='<div class="card">'+esc(e.message)+'</div>'});
 </script></body></html>

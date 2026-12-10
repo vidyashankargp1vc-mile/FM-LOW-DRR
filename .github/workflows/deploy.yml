@@ -1,0 +1,21 @@
+name: Build & deploy dashboard
+on:
+  push:
+    branches: [main]
+    paths: ["data/**", "site/**", "scripts/**", ".github/workflows/**"]
+  workflow_dispatch:
+permissions: { contents: read, pages: write, id-token: write }
+concurrency: { group: pages, cancel-in-progress: true }
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: { name: github-pages, url: "${{ steps.d.outputs.page_url }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/build.py
+        env: { ZIP_PASSWORD: "${{ secrets.ZIP_PASSWORD }}" }
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: site }
+      - id: d
+        uses: actions/deploy-pages@v4

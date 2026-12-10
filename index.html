@@ -68,8 +68,8 @@ if(f||r.length){r.push(f);R.push(r)}return R};
 async function load(){
  const base=location.pathname.replace(/[^/]*$/,'')+'data/';let name=null,txt;
  for(let i=0;i<60&&!name;i++){const d=new Date();d.setDate(d.getDate()-i);const n=d.toLocaleDateString('en-CA')+'.csv';
-  const r=await fetch(base+n);if(r.ok){name=n;txt=await r.text()}}
- if(!name)throw new Error('No data/YYYY-MM-DD.csv found in last 60 days');
+  const r=await fetch(base+n.slice(0,-4)+'/Raw_Data.csv');if(r.ok){name=n;txt=await r.text()}}
+ if(!name)throw new Error('No data/YYYY-MM-DD/Raw_Data.csv found in last 60 days');
  const R=csv(txt),h=R.shift(),X=Object.fromEntries(h.map((c,i)=>[c,i])),rows=R.filter(r=>r.length>1),g=(r,c)=>r[X[c]]||'';
  const loc=new Map(),hubs={},cnt={mp_status:{},remark:{},seller_state:{},city:{},seller_live_flag:{}};
  for(const r of rows){const k=g(r,'fulfill_item_unit_region');let d=loc.get(k);

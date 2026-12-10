@@ -1,8 +1,10 @@
-"""Build site/data.json from data/Raw_Data.csv (all rows are DRR<10 orders)."""
-import csv, json, os
+"""Build site/data.json from the newest data/YYYY-MM-DD.csv (all rows are DRR<10 orders)."""
+import csv, glob, json, os
 from collections import Counter, defaultdict
 
-rows = list(csv.DictReader(open("data/Raw_Data.csv", encoding="utf-8-sig")))
+files = sorted(glob.glob("data/????-??-??.csv"))
+if not files: raise SystemExit("no data/YYYY-MM-DD.csv found")
+rows = list(csv.DictReader(open(files[-1], encoding="utf-8-sig")))
 num = lambda v: float(v) if v else 0.0
 loc = {}
 for r in rows:
@@ -17,7 +19,7 @@ for d in loc.values():
 cnt = lambda col: Counter(r[col] or "NA" for r in rows).most_common(12)
 top = sorted(loc.items(), key=lambda x: -x[1]["orders"])[:10]
 out = {
-  "date": max(r["dispatch_expected_date"] for r in rows),
+  "date": os.path.basename(files[-1])[:-4],
   "orders": len(rows), "locations": len(loc), "sellers": len({d["seller"] for d in loc.values()}),
   "hubs": sorted(([k, *v] for k, v in hubs.items()), key=lambda x: -x[1]),
   "top_sellers": [{"name": d["name"] or d["seller"], "orders": d["orders"], "drr": d["drr"]} for _, d in top],
@@ -29,4 +31,4 @@ out = {
 }
 os.makedirs("site", exist_ok=True)
 json.dump(out, open("site/data.json", "w"), separators=(",", ":"))
-print(len(rows), "orders", len(loc), "locations")
+print(files[-1], len(rows), "orders", len(loc), "locations")

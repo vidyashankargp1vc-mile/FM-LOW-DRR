@@ -1,34 +1,32 @@
-"""Build site/data.json from the newest data/Low_DRR_*.zip. Usage: ZIP_PASSWORD=... python scripts/build.py"""
-import csv, glob, io, json, os, re, sys, zipfile
+"""Build site/data.json from data/Raw_Data.csv (all rows are DRR<10 orders)."""
+import csv, json, os
 from collections import Counter, defaultdict
 
-zips = sorted(glob.glob("data/Low_DRR_*.zip"), key=lambda p: re.findall(r"\d{8}", p)[:1] or [""])
-if not zips: sys.exit("no zip in data/")
-z = zipfile.ZipFile(zips[-1]); z.setpassword(os.environ["ZIP_PASSWORD"].encode())
-rd = lambda n: list(csv.DictReader(io.TextIOWrapper(z.open(n), encoding="utf-8-sig")))
-num = lambda v: float(v) if v not in ("", None) else 0.0
-
-summary, pivot, raw = rd("Summary.csv"), rd("Pivot.csv"), rd("Raw_Data.csv")
-hubs = defaultdict(lambda: [0, 0, 0.0, 0.0])  # locs, orders, expected, picked
-for r in pivot:
-    h = hubs[r["Hub"] or "Unknown"]
-    h[0] += 1; h[1] += int(num(r["Count of order_external_id"])); h[2] += num(r["Expected"]); h[3] += num(r["Picked"])
-cnt = lambda col: Counter(r[col] or "NA" for r in raw).most_common(12)
-
+rows = list(csv.DictReader(open("data/Raw_Data.csv", encoding="utf-8-sig")))
+num = lambda v: float(v) if v else 0.0
+loc = {}
+for r in rows:
+    k = r["fulfill_item_unit_region"]
+    d = loc.setdefault(k, {"seller": r["seller_id"], "name": r["display_name"], "dist": r["seller_to_hub_distance_km"],
+        "orders": 0, "drr": num(r["Sales_DRR"]), "hub": r["_resolved_hub"] or "Unknown", "state": r["seller_state"],
+        "city": r["city"], "mp": Counter()})
+    d["orders"] += 1; d["mp"][r["mp_status"]] += 1
+hubs = defaultdict(lambda: [0, 0])
+for d in loc.values():
+    hubs[d["hub"]][0] += 1; hubs[d["hub"]][1] += d["orders"]
+cnt = lambda col: Counter(r[col] or "NA" for r in rows).most_common(12)
+top = sorted(loc.items(), key=lambda x: -x[1]["orders"])[:10]
 out = {
-  "source": os.path.basename(zips[-1]),
-  "date": (re.findall(r"(\d{4})(\d{2})(\d{2})", zips[-1]) or [("","","")])[0],
-  "summary": [{"metric": r["Metric"], "count": int(r["Count"]), "orders": int(r["Order Count"])} for r in summary],
+  "date": max(r["dispatch_expected_date"] for r in rows),
+  "orders": len(rows), "locations": len(loc), "sellers": len({d["seller"] for d in loc.values()}),
   "hubs": sorted(([k, *v] for k, v in hubs.items()), key=lambda x: -x[1]),
-  "sellers": [{"seller_id": r["seller_id"], "loc": r["Location_ID"], "name": r["display_name"],
-               "orders": int(r["Order_Count"]), "drr": num(r["Sales_DRR"])} for r in rd("Top_Sellers.csv")],
-  "pivot_cols": ["loc", "seller", "dist", "orders", "drr_bucket", "sales_drr", "hub", "otc", "expected", "picked", "attempt"],
-  "pivot": [[r["Row Labels"], r["seller_id"], r["seller_to_hub_distance_km"], int(num(r["Count of order_external_id"])),
-             r["DRR"], num(r["Sales_DRR"]), r["Hub"], r["Otc_status"], num(r["Expected"]), num(r["Picked"]), r["Attempt"]] for r in pivot],
-  "raw_rows": len(raw),
+  "top_sellers": [{"name": d["name"] or d["seller"], "orders": d["orders"], "drr": d["drr"]} for _, d in top],
+  "cols": ["loc", "seller", "name", "dist", "orders", "sales_drr", "hub", "state", "city", "mp_status"],
+  "table": [[k, d["seller"], d["name"], d["dist"], d["orders"], d["drr"], d["hub"], d["state"], d["city"],
+             d["mp"].most_common(1)[0][0]] for k, d in loc.items()],
   "breakdowns": {"mp_status": cnt("mp_status"), "remark": cnt("remark"), "seller_state": cnt("seller_state"),
-                 "seller_live_flag": cnt("seller_live_flag"), "city": cnt("city")},
+                 "city": cnt("city"), "seller_live_flag": cnt("seller_live_flag")},
 }
 os.makedirs("site", exist_ok=True)
 json.dump(out, open("site/data.json", "w"), separators=(",", ":"))
-print("built from", zips[-1], len(pivot), "pivot rows")
+print(len(rows), "orders", len(loc), "locations")

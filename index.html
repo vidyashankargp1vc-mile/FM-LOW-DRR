@@ -1,56 +1,117 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Low DRR Dashboard</title>
+<!DOCTYPE html><html lang="en" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Low DRR Command Center</title>
 <style>
-:root{--bg:#f6f7f9;--card:#fff;--tx:#1a1d23;--mu:#6b7280;--ac:#2563eb;--bd:#e5e7eb;--bad:#dc2626}
-@media(prefers-color-scheme:dark){:root{--bg:#0f1115;--card:#181b22;--tx:#e8eaed;--mu:#9aa0aa;--ac:#60a5fa;--bd:#2a2f3a;--bad:#f87171}}
-*{box-sizing:border-box}body{margin:0;font:14px system-ui,sans-serif;background:var(--bg);color:var(--tx);padding:20px;max-width:1400px;margin:auto}
-h1{font-size:20px;margin:0}h2{font-size:14px;margin:0 0 10px}.mu{color:var(--mu)}
-.grid{display:grid;gap:14px;margin:14px 0}.k{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}.c2{grid-template-columns:repeat(auto-fit,minmax(380px,1fr))}
-.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:14px;overflow:auto}
-.big{font-size:26px;font-weight:600}.row{display:flex;align-items:center;gap:8px;margin:3px 0;font-size:12px}
-.row .l{width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.row .b{flex:1;background:var(--bd);height:10px;border-radius:5px}
-.row .b i{display:block;height:100%;background:var(--ac);border-radius:5px}.row .v{width:48px;text-align:right}
-table{border-collapse:collapse;width:100%;font-size:12px}th,td{padding:5px 8px;border-bottom:1px solid var(--bd);text-align:left;white-space:nowrap}
-th{cursor:pointer;position:sticky;top:0;background:var(--card)}td.n{text-align:right}
-input,select,button{font:inherit;padding:5px 8px;border:1px solid var(--bd);border-radius:6px;background:var(--card);color:var(--tx)}
-.f{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}.low{color:var(--bad)}
+:root{--bg:#f4f6fb;--card:#fff;--tx:#161a23;--mu:#667085;--ac:#2563eb;--ac2:#7c3aed;--bd:#e4e7ee;--bad:#e11d48;--ok:#059669;--sh:0 1px 3px rgba(16,24,40,.08)}
+[data-theme=dark]{--bg:#0c0f16;--card:#151a24;--tx:#e8ebf2;--mu:#98a2b3;--ac:#60a5fa;--ac2:#a78bfa;--bd:#262d3b;--bad:#fb7185;--ok:#34d399;--sh:0 1px 3px rgba(0,0,0,.5)}
+*{box-sizing:border-box}body{margin:0;font:14px/1.4 system-ui,-apple-system,Segoe UI,sans-serif;background:var(--bg);color:var(--tx);transition:background .3s,color .3s}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:12px 24px;background:var(--card);border-bottom:1px solid var(--bd);box-shadow:var(--sh)}
+.logo{font-weight:700;font-size:18px;background:linear-gradient(90deg,var(--ac),var(--ac2));-webkit-background-clip:text;background-clip:text;color:transparent}
+nav{display:flex;gap:4px;flex:1;flex-wrap:wrap}nav button{border:0;background:none;color:var(--mu);padding:8px 14px;border-radius:8px;cursor:pointer;font:inherit;font-weight:500}
+nav button:hover{background:var(--bg)}nav button.on{background:linear-gradient(90deg,var(--ac),var(--ac2));color:#fff}
+.tg{border:1px solid var(--bd);background:var(--bg);color:var(--tx);border-radius:20px;padding:6px 12px;cursor:pointer;font:inherit}
+main{max-width:1450px;margin:auto;padding:20px 24px 70px}
+.grid{display:grid;gap:14px;margin-bottom:14px}.k{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}.c2{grid-template-columns:repeat(auto-fit,minmax(380px,1fr))}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:16px;box-shadow:var(--sh);overflow:auto}
+h2{font-size:14px;margin:0 0 12px;font-weight:600}.mu{color:var(--mu)}
+.kpi{position:relative;overflow:hidden}.kpi:before{content:"";position:absolute;inset:0 auto 0 0;width:4px;background:linear-gradient(var(--ac),var(--ac2))}
+.big{font-size:30px;font-weight:700;margin-top:4px}
+.row{display:flex;align-items:center;gap:8px;margin:4px 0;font-size:12px;cursor:pointer;border-radius:6px;padding:2px 4px}.row:hover{background:var(--bg)}
+.row .l{width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.row .b{flex:1;background:var(--bd);height:10px;border-radius:5px;overflow:hidden}
+.row .b i{display:block;height:100%;background:linear-gradient(90deg,var(--ac),var(--ac2));border-radius:5px;width:0;transition:width .8s cubic-bezier(.2,.8,.2,1)}.row .v{width:52px;text-align:right}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}
+.tile{border-radius:10px;padding:10px;cursor:pointer;color:#fff;font-size:11px;transition:transform .15s}.tile:hover{transform:translateY(-3px) scale(1.03)}.tile b{display:block;font-size:17px}
+table{border-collapse:collapse;width:100%;font-size:12px}th,td{padding:7px 10px;border-bottom:1px solid var(--bd);text-align:left;white-space:nowrap}
+th{cursor:pointer;position:sticky;top:0;background:var(--card);user-select:none}th:hover{color:var(--ac)}tbody tr:hover{background:var(--bg)}td.n{text-align:right}tr.cl{cursor:pointer}
+.mini{display:inline-block;height:6px;border-radius:3px;background:linear-gradient(90deg,var(--ac),var(--ac2));vertical-align:middle}
+input,select,button.b2{font:inherit;padding:7px 10px;border:1px solid var(--bd);border-radius:8px;background:var(--card);color:var(--tx)}button.b2{cursor:pointer}button.b2:hover{border-color:var(--ac)}
+.f{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
+.chip{background:linear-gradient(90deg,var(--ac),var(--ac2));color:#fff;border-radius:16px;padding:3px 10px;font-size:12px;cursor:pointer}
+.view{display:none;animation:fi .35s}.view.on{display:block}@keyframes fi{from{opacity:0;transform:translateY(6px)}to{opacity:1}}
+.badge{position:fixed;right:16px;bottom:14px;z-index:9;background:var(--card);border:1px solid var(--bd);box-shadow:var(--sh);border-radius:24px;padding:7px 14px 7px 8px;display:flex;align-items:center;gap:8px;font-size:12px}
+.badge i{width:24px;height:24px;border-radius:50%;background:linear-gradient(135deg,var(--ac),var(--ac2));color:#fff;display:grid;place-items:center;font-style:normal;font-weight:700}
 </style></head><body>
-<h1>Low DRR Dashboard</h1><div class="mu" id="meta"></div>
-<div class="grid k" id="kpi"></div>
-<div class="grid c2"><div class="card"><h2>Top hubs by low-DRR locations</h2><div id="hubs"></div></div>
-<div class="card"><h2>Top sellers by orders</h2><div style="max-height:300px"><table id="sel"></table></div></div></div>
-<div class="grid c2" id="bd"></div>
-<div class="card"><h2>Location detail (<span id="cnt"></span>)</h2>
-<div class="f"><input id="q" placeholder="Search location / seller / hub"><select id="hub"><option value="">All hubs</option></select>
-<select id="drr"><option value="">All DRR</option></select><select id="att"><option value="">All attempt</option></select>
-<select id="otc"><option value="">All OTC</option></select><button id="csv">Export CSV</button></div>
-<div style="max-height:520px;overflow:auto"><table id="tb"></table></div>
-<div class="f" style="margin:10px 0 0"><button id="pv">Prev</button><span id="pg" class="mu"></span><button id="nx">Next</button></div></div>
+<header><span class="logo">⚡ Low DRR Command Center</span>
+<nav id="nav"><button data-v="ov" class="on">Overview</button><button data-v="hb">Hubs</button><button data-v="sl">Sellers</button><button data-v="lc">Locations</button></nav>
+<span class="mu" id="meta"></span><button class="tg" id="tg">🌙 Dark</button></header>
+<main>
+<section class="view on" id="ov"><div class="grid k" id="kpi"></div>
+<div class="grid c2"><div class="card"><h2>Top hubs by orders <span class="mu">(click to drill down)</span></h2><div id="hubs"></div></div>
+<div class="card"><h2>State heat tiles <span class="mu">(click to filter)</span></h2><div class="tiles" id="tiles"></div></div></div>
+<div class="grid c2" id="bd"></div></section>
+
+<section class="view" id="hb"><div class="card"><div class="f"><input id="hq" placeholder="Search hub"><span class="mu" id="hc"></span></div><div style="max-height:640px;overflow:auto"><table id="ht"></table></div></div></section>
+
+<section class="view" id="sl"><div class="card"><div class="f"><input id="sq" placeholder="Search seller"><span class="mu" id="sc"></span></div><div style="max-height:640px;overflow:auto"><table id="st"></table></div></div></section>
+
+<section class="view" id="lc"><div class="card"><div class="f"><input id="q" placeholder="Search location / seller / hub / city">
+<select id="fh"><option value="">All hubs</option></select><select id="fs"><option value="">All states</option></select><select id="fm"><option value="">All MP status</option></select>
+<span id="chips"></span><button class="b2" id="rs">Reset</button><button class="b2" id="csv">⬇ Export CSV</button><span class="mu" id="cnt"></span></div>
+<div style="max-height:600px;overflow:auto"><table id="tb"></table></div>
+<div class="f" style="margin:12px 0 0"><button class="b2" id="pv">◀ Prev</button><span class="mu" id="pg"></span><button class="b2" id="nx">Next ▶</button></div></div></section>
+</main>
+<div class="badge"><i>V</i><span>Developed by <b>Vidya</b> · FM Central Team</span></div>
 <script>
 const $=id=>document.getElementById(id),F=n=>(+n).toLocaleString('en-IN'),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+// theme
+const root=document.documentElement;let th='light';try{th=localStorage.getItem('th')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')}catch(e){}
+const setTh=t=>{th=t;root.dataset.theme=t;$('tg').textContent=t=='dark'?'☀️ Light':'🌙 Dark';try{localStorage.setItem('th',t)}catch(e){}};
+setTh(th);$('tg').onclick=()=>setTh(th=='dark'?'light':'dark');
+// views
+const show=v=>{document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id==v));document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v==v));scrollTo(0,0)};
+$('nav').onclick=e=>e.target.dataset.v&&show(e.target.dataset.v);
+const count=(el,to)=>{const t0=performance.now();(function s(t){const p=Math.min(1,(t-t0)/900);el.textContent=F(Math.round(to*(1-Math.pow(1-p,3))));if(p<1)requestAnimationFrame(s)})(t0)};
 fetch('data.json?'+Date.now()).then(r=>r.json()).then(D=>{
-const d=D.date;$('meta').textContent=`Data: ${d[2]}-${d[1]}-${d[0]} · source ${D.source} · ${F(D.raw_rows)} raw orders`;
-$('kpi').innerHTML=D.summary.map(s=>`<div class="card"><div class="mu">${esc(s.metric)}</div><div class="big">${F(s.count)}</div><div class="mu">${F(s.orders)} orders</div></div>`).join('');
-const bars=(el,rows,max)=>{max=max||Math.max(...rows.map(r=>r[1]));$(el).innerHTML=rows.map(r=>`<div class="row"><span class="l" title="${esc(r[0])}">${esc(r[0])}</span><span class="b"><i style="width:${r[1]/max*100}%"></i></span><span class="v">${F(r[1])}</span></div>`).join('')};
-bars('hubs',D.hubs.slice(0,15).map(h=>[h[0],h[1]]));
-$('sel').innerHTML='<tr><th>Seller<th>Orders<th>Sales DRR</tr>'+D.sellers.map(s=>`<tr><td>${esc(s.name)}<td class=n>${s.orders}<td class=n>${s.drr.toFixed(1)}`).join('');
-const T={mp_status:'MP status',remark:'Remark',seller_state:'Seller state (orders)',city:'City (orders)',seller_live_flag:'Seller age'};
-$('bd').innerHTML=Object.keys(T).map(k=>`<div class="card"><h2>${T[k]}</h2><div id="b_${k}"></div></div>`).join('');
-Object.keys(T).forEach(k=>bars('b_'+k,D.breakdowns[k]));
-const P=D.pivot,ix=Object.fromEntries(D.pivot_cols.map((c,i)=>[c,i]));
+$('meta').textContent='Dispatch date: '+D.date;
+$('kpi').innerHTML=[['Orders',D.orders],['Locations',D.locations],['Sellers',D.sellers],['Hubs',D.hubs.length]].map(([a,b])=>`<div class="card kpi"><div class="mu">${a}</div><div class="big" data-n="${b}">0</div></div>`).join('');
+document.querySelectorAll('[data-n]').forEach(e=>count(e,+e.dataset.n));
+const P=D.table,ix=Object.fromEntries(D.cols.map((c,i)=>[c,i]));
+const S={hub:'',state:'',mp_status:'',city:'',q:''};
+const go=(k,v)=>{Object.assign(S,{hub:'',state:'',mp_status:'',city:'',q:''});if(k)S[k]=v;pg=0;sync();show('lc')};
+const bars=(el,rows,key)=>{const max=Math.max(...rows.map(r=>r[1]));$(el).innerHTML=rows.map(r=>`<div class="row" ${key?`data-k="${key}" data-v="${esc(r[0])}"`:''}><span class="l" title="${esc(r[0])}">${esc(r[0])}</span><span class="b"><i data-w="${r[1]/max*100}"></i></span><span class="v">${F(r[1])}</span></div>`).join('');
+requestAnimationFrame(()=>document.querySelectorAll('#'+el+' i').forEach(i=>i.style.width=i.dataset.w+'%'));
+if(key)$(el).onclick=e=>{const r=e.target.closest('.row');r&&go(r.dataset.k,r.dataset.v)}};
+bars('hubs',D.hubs.slice().sort((a,b)=>b[2]-a[2]).slice(0,15).map(h=>[h[0],h[2]]),'hub');
+const st=D.breakdowns.seller_state,mx=Math.max(...st.map(s=>s[1]));
+$('tiles').innerHTML=st.map(s=>`<div class="tile" data-s="${esc(s[0])}" style="background:hsl(${230-s[1]/mx*200},70%,${th=='dark'?40:46}%)"><b>${F(s[1])}</b>${esc(s[0])}</div>`).join('');
+$('tiles').onclick=e=>{const t=e.target.closest('.tile');t&&go('state',t.dataset.s)};
+const T={mp_status:['MP status','mp_status'],remark:['Remark'],seller_state:['Seller state','state'],city:['City','city'],seller_live_flag:['Seller age']};
+$('bd').innerHTML=Object.keys(T).map(k=>`<div class="card"><h2>${T[k][0]} <span class="mu">(orders)</span></h2><div id="b_${k}"></div></div>`).join('');
+Object.keys(T).forEach(k=>bars('b_'+k,D.breakdowns[k],T[k][1]));
+// generic sortable table
+function mk(id,cols,data,sk,cb,rowfn){let k=sk,d=-1;const draw=()=>{const i=cols.findIndex(c=>c[0]==k);data.sort((a,b)=>(a[i]>b[i]?1:a[i]<b[i]?-1:0)*d);
+$(id).innerHTML='<thead><tr>'+cols.map(c=>`<th data-k="${c[0]}">${c[1]}${c[0]==k?(d<0?' ▼':' ▲'):''}</th>`).join('')+'</tr></thead><tbody>'+data.slice(0,rowfn.limit||500).map(rowfn).join('')+'</tbody>'};
+$(id).onclick=e=>{const h=e.target.closest('th');if(h){d=k==h.dataset.k?-d:-1;k=h.dataset.k;draw();return}const r=e.target.closest('tr.cl');r&&cb(r.dataset.v)};draw()}
+// hubs view
+const HD=D.hubs.map(h=>[h[0],h[1],h[2],+(h[2]/h[1]).toFixed(2)]),HM=Math.max(...HD.map(h=>h[2]));let HV=HD;
+const hcols=[['n','Hub'],['l','Locations'],['o','Orders'],['a','Orders / loc']];
+const hdraw=()=>{HV=HD.filter(h=>h[0].toLowerCase().includes($('hq').value.toLowerCase()));$('hc').textContent=HV.length+' hubs';
+mk('ht',hcols,HV,'o',v=>go('hub',v),h=>`<tr class="cl" data-v="${esc(h[0])}"><td>${esc(h[0])}<td class=n>${h[1]}<td class=n>${h[2]} <span class="mini" style="width:${h[2]/HM*80}px"></span><td class=n>${h[3]}`)};
+$('hq').oninput=hdraw;hdraw();
+// sellers view
+const sm={};P.forEach(r=>{const o=sm[r[1]]??=[r[1],r[2]||r[1],0,0,0];o[2]++;o[3]+=r[4];o[4]+=r[5]});
+const SD=Object.values(sm).map(o=>[o[0],o[1],o[2],o[3],+(o[4]/o[2]).toFixed(2)]),SM=Math.max(...SD.map(s=>s[3]));
+const scols=[['n','Seller'],['l','Locations'],['o','Orders'],['d','Avg Sales DRR']];
+const sdraw=()=>{const q=$('sq').value.toLowerCase(),V=SD.filter(s=>(s[1]+s[0]).toLowerCase().includes(q));$('sc').textContent=F(V.length)+' sellers (top 500 shown)';
+mk('st',scols,V,'o',v=>go('q',v),s=>`<tr class="cl" data-v="${esc(s[0])}"><td>${esc(s[1])}<td class=n>${s[2]}<td class=n>${s[3]} <span class="mini" style="width:${s[3]/SM*80}px"></span><td class=n>${s[4]}`)};
+$('sq').oninput=sdraw;sdraw();
+// locations view
 const opt=(id,c)=>[...new Set(P.map(r=>r[ix[c]]))].filter(Boolean).sort().forEach(v=>$(id).add(new Option(v,v)));
-opt('hub','hub');opt('drr','drr_bucket');opt('att','attempt');opt('otc','otc');
+opt('fh','hub');opt('fs','state');opt('fm','mp_status');
 let sk='orders',sd=-1,pg=0,rows=[];const N=100;
-const H=['Location','Seller','Dist km','Orders','DRR','Sales DRR','Hub','OTC','Expected','Picked','Attempt'];
-function run(){const q=$('q').value.toLowerCase(),f={hub:$('hub').value,drr_bucket:$('drr').value,attempt:$('att').value,otc:$('otc').value};
-rows=P.filter(r=>Object.entries(f).every(([c,v])=>!v||r[ix[c]]===v)&&(!q||(r[0]+r[1]+r[6]).toLowerCase().includes(q)));
+const H=['Location','Seller ID','Seller','Dist km','Orders','Sales DRR','Hub','State','City','MP status'];
+function sync(){$('fh').value=S.hub;$('fs').value=S.state;$('fm').value=S.mp_status;$('q').value=S.q;run()}
+function run(){S.q=$('q').value;const ql=S.q.toLowerCase();
+rows=P.filter(r=>(!S.hub||r[6]==S.hub)&&(!S.state||r[7]==S.state)&&(!S.mp_status||r[9]==S.mp_status)&&(!S.city||r[8]==S.city)&&(!ql||(r[0]+r[1]+r[2]+r[6]+r[8]).toLowerCase().includes(ql)));
 const i=ix[sk];rows.sort((a,b)=>(a[i]>b[i]?1:a[i]<b[i]?-1:0)*sd);
 const pages=Math.max(1,Math.ceil(rows.length/N));pg=Math.min(pg,pages-1);$('cnt').textContent=F(rows.length)+' rows';$('pg').textContent=`${pg+1} / ${pages}`;
-$('tb').innerHTML='<tr>'+H.map((h,j)=>`<th data-k="${D.pivot_cols[j]}">${h}`).join('')+'</tr>'+rows.slice(pg*N,pg*N+N).map(r=>'<tr>'+r.map((v,j)=>`<td class="${typeof v=='number'?'n':''}">${esc(v)}`).join('')+'</tr>').join('')}
-$('tb').onclick=e=>{const k=e.target.dataset?.k;if(!k)return;sd=sk==k?-sd:-1;sk=k;run()};
-['q','hub','drr','att','otc'].forEach(i=>$(i).oninput=()=>{pg=0;run()});
+$('chips').innerHTML=['hub','state','mp_status','city'].filter(k=>S[k]).map(k=>`<span class="chip" data-c="${k}">${esc(S[k])} ✕</span> `).join('');
+$('tb').innerHTML='<thead><tr>'+H.map((h,j)=>`<th data-k="${D.cols[j]}">${h}${D.cols[j]==sk?(sd<0?' ▼':' ▲'):''}</th>`).join('')+'</tr></thead><tbody>'+rows.slice(pg*N,pg*N+N).map(r=>'<tr>'+r.map(v=>`<td class="${typeof v=='number'?'n':''}">${esc(v)}`).join('')+'</tr>').join('')+'</tbody>'}
+$('tb').onclick=e=>{const k=e.target.closest('th')?.dataset.k;if(!k)return;sd=sk==k?-sd:-1;sk=k;run()};
+$('chips').onclick=e=>{const c=e.target.dataset.c;if(c){S[c]='';sync()}};
+['fh','fs','fm'].forEach((id,j)=>$(id).onchange=()=>{S[['hub','state','mp_status'][j]]=$(id).value;pg=0;run()});
+$('q').oninput=()=>{pg=0;run()};$('rs').onclick=()=>go();
 $('pv').onclick=()=>{pg=Math.max(0,pg-1);run()};$('nx').onclick=()=>{pg++;run()};
-$('csv').onclick=()=>{const t=[D.pivot_cols,...rows].map(r=>r.map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(',')).join('\n');
+$('csv').onclick=()=>{const t=[D.cols,...rows].map(r=>r.map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(',')).join('\n');
 const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/csv'}));a.download='low_drr_filtered.csv';a.click()};
 run()});
 </script></body></html>

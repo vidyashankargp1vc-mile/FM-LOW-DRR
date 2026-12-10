@@ -1,0 +1,56 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Low DRR Dashboard</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--tx:#1a1d23;--mu:#6b7280;--ac:#2563eb;--bd:#e5e7eb;--bad:#dc2626}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1115;--card:#181b22;--tx:#e8eaed;--mu:#9aa0aa;--ac:#60a5fa;--bd:#2a2f3a;--bad:#f87171}}
+*{box-sizing:border-box}body{margin:0;font:14px system-ui,sans-serif;background:var(--bg);color:var(--tx);padding:20px;max-width:1400px;margin:auto}
+h1{font-size:20px;margin:0}h2{font-size:14px;margin:0 0 10px}.mu{color:var(--mu)}
+.grid{display:grid;gap:14px;margin:14px 0}.k{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}.c2{grid-template-columns:repeat(auto-fit,minmax(380px,1fr))}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:14px;overflow:auto}
+.big{font-size:26px;font-weight:600}.row{display:flex;align-items:center;gap:8px;margin:3px 0;font-size:12px}
+.row .l{width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.row .b{flex:1;background:var(--bd);height:10px;border-radius:5px}
+.row .b i{display:block;height:100%;background:var(--ac);border-radius:5px}.row .v{width:48px;text-align:right}
+table{border-collapse:collapse;width:100%;font-size:12px}th,td{padding:5px 8px;border-bottom:1px solid var(--bd);text-align:left;white-space:nowrap}
+th{cursor:pointer;position:sticky;top:0;background:var(--card)}td.n{text-align:right}
+input,select,button{font:inherit;padding:5px 8px;border:1px solid var(--bd);border-radius:6px;background:var(--card);color:var(--tx)}
+.f{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}.low{color:var(--bad)}
+</style></head><body>
+<h1>Low DRR Dashboard</h1><div class="mu" id="meta"></div>
+<div class="grid k" id="kpi"></div>
+<div class="grid c2"><div class="card"><h2>Top hubs by low-DRR locations</h2><div id="hubs"></div></div>
+<div class="card"><h2>Top sellers by orders</h2><div style="max-height:300px"><table id="sel"></table></div></div></div>
+<div class="grid c2" id="bd"></div>
+<div class="card"><h2>Location detail (<span id="cnt"></span>)</h2>
+<div class="f"><input id="q" placeholder="Search location / seller / hub"><select id="hub"><option value="">All hubs</option></select>
+<select id="drr"><option value="">All DRR</option></select><select id="att"><option value="">All attempt</option></select>
+<select id="otc"><option value="">All OTC</option></select><button id="csv">Export CSV</button></div>
+<div style="max-height:520px;overflow:auto"><table id="tb"></table></div>
+<div class="f" style="margin:10px 0 0"><button id="pv">Prev</button><span id="pg" class="mu"></span><button id="nx">Next</button></div></div>
+<script>
+const $=id=>document.getElementById(id),F=n=>(+n).toLocaleString('en-IN'),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+fetch('data.json?'+Date.now()).then(r=>r.json()).then(D=>{
+const d=D.date;$('meta').textContent=`Data: ${d[2]}-${d[1]}-${d[0]} · source ${D.source} · ${F(D.raw_rows)} raw orders`;
+$('kpi').innerHTML=D.summary.map(s=>`<div class="card"><div class="mu">${esc(s.metric)}</div><div class="big">${F(s.count)}</div><div class="mu">${F(s.orders)} orders</div></div>`).join('');
+const bars=(el,rows,max)=>{max=max||Math.max(...rows.map(r=>r[1]));$(el).innerHTML=rows.map(r=>`<div class="row"><span class="l" title="${esc(r[0])}">${esc(r[0])}</span><span class="b"><i style="width:${r[1]/max*100}%"></i></span><span class="v">${F(r[1])}</span></div>`).join('')};
+bars('hubs',D.hubs.slice(0,15).map(h=>[h[0],h[1]]));
+$('sel').innerHTML='<tr><th>Seller<th>Orders<th>Sales DRR</tr>'+D.sellers.map(s=>`<tr><td>${esc(s.name)}<td class=n>${s.orders}<td class=n>${s.drr.toFixed(1)}`).join('');
+const T={mp_status:'MP status',remark:'Remark',seller_state:'Seller state (orders)',city:'City (orders)',seller_live_flag:'Seller age'};
+$('bd').innerHTML=Object.keys(T).map(k=>`<div class="card"><h2>${T[k]}</h2><div id="b_${k}"></div></div>`).join('');
+Object.keys(T).forEach(k=>bars('b_'+k,D.breakdowns[k]));
+const P=D.pivot,ix=Object.fromEntries(D.pivot_cols.map((c,i)=>[c,i]));
+const opt=(id,c)=>[...new Set(P.map(r=>r[ix[c]]))].filter(Boolean).sort().forEach(v=>$(id).add(new Option(v,v)));
+opt('hub','hub');opt('drr','drr_bucket');opt('att','attempt');opt('otc','otc');
+let sk='orders',sd=-1,pg=0,rows=[];const N=100;
+const H=['Location','Seller','Dist km','Orders','DRR','Sales DRR','Hub','OTC','Expected','Picked','Attempt'];
+function run(){const q=$('q').value.toLowerCase(),f={hub:$('hub').value,drr_bucket:$('drr').value,attempt:$('att').value,otc:$('otc').value};
+rows=P.filter(r=>Object.entries(f).every(([c,v])=>!v||r[ix[c]]===v)&&(!q||(r[0]+r[1]+r[6]).toLowerCase().includes(q)));
+const i=ix[sk];rows.sort((a,b)=>(a[i]>b[i]?1:a[i]<b[i]?-1:0)*sd);
+const pages=Math.max(1,Math.ceil(rows.length/N));pg=Math.min(pg,pages-1);$('cnt').textContent=F(rows.length)+' rows';$('pg').textContent=`${pg+1} / ${pages}`;
+$('tb').innerHTML='<tr>'+H.map((h,j)=>`<th data-k="${D.pivot_cols[j]}">${h}`).join('')+'</tr>'+rows.slice(pg*N,pg*N+N).map(r=>'<tr>'+r.map((v,j)=>`<td class="${typeof v=='number'?'n':''}">${esc(v)}`).join('')+'</tr>').join('')}
+$('tb').onclick=e=>{const k=e.target.dataset?.k;if(!k)return;sd=sk==k?-sd:-1;sk=k;run()};
+['q','hub','drr','att','otc'].forEach(i=>$(i).oninput=()=>{pg=0;run()});
+$('pv').onclick=()=>{pg=Math.max(0,pg-1);run()};$('nx').onclick=()=>{pg++;run()};
+$('csv').onclick=()=>{const t=[D.pivot_cols,...rows].map(r=>r.map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(',')).join('\n');
+const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/csv'}));a.download='low_drr_filtered.csv';a.click()};
+run()});
+</script></body></html>
